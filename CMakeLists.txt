@@ -8,12 +8,22 @@ endif()
 find_package(Boost REQUIRED)
 find_package(console_bridge REQUIRED)
 find_package(urdfdom_headers REQUIRED)
-find_package(ament_cmake REQUIRED)
 find_package(urdf REQUIRED)
 find_package(TinyXML2 REQUIRED)
 
-# Set VERSION from package.xml
-ament_package_xml()
+find_package(ament_cmake)
+if(ament_cmake_FOUND)
+  set(HAS_ROS true)
+else()
+  find_package(urdfdom REQUIRED)
+endif()
+
+if(HAS_ROS)
+  # Set VERSION from package.xml
+  ament_package_xml()
+else()
+  set(${PROJECT_NAME}_VERSION 2.0.8)
+endif()
 
 add_library(${PROJECT_NAME} SHARED
   src/model.cpp
@@ -52,9 +62,11 @@ install(PROGRAMS
 set_target_properties(${PROJECT_NAME} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
 target_compile_definitions(${PROJECT_NAME} PRIVATE "SRDFDOM_BUILDING_DLL")
 
-ament_python_install_package(${PROJECT_NAME})
+if(HAS_ROS)
+  ament_python_install_package(${PROJECT_NAME})
+endif()
 
-if(BUILD_TESTING)
+if(HAS_ROS AND BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(self_parser_test "test/test.py")
@@ -77,9 +89,11 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-ament_export_targets(${PROJECT_NAME}Targets HAS_LIBRARY_TARGET)
-ament_export_dependencies(console_bridge)
-ament_export_dependencies(urdfdom_headers)
-ament_export_dependencies(urdf)
-ament_export_dependencies(TinyXML2)
-ament_package()
+if(HAS_ROS)
+  ament_export_targets(${PROJECT_NAME}Targets HAS_LIBRARY_TARGET)
+  ament_export_dependencies(console_bridge)
+  ament_export_dependencies(urdfdom_headers)
+  ament_export_dependencies(urdf)
+  ament_export_dependencies(TinyXML2)
+  ament_package()
+endif()
